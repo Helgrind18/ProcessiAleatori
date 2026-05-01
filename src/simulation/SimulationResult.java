@@ -19,6 +19,10 @@ public class SimulationResult {
     private final double averageServiceTime;
     private final double throughput;
 
+    private final double utilization;
+    private final double averageQueueLength;
+    private final double averageUsersInSystem;
+
     private final List<String> serverStats = new ArrayList<>();
 
     public SimulationResult(String policyName,
@@ -33,7 +37,10 @@ public class SimulationResult {
                             double averageWaitingTime,
                             double averageResponseTime,
                             double averageServiceTime,
-                            double throughput) {
+                            double throughput,
+                            double utilization,
+                            double averageQueueLength,
+                            double averageUsersInSystem) {
         this.policyName = policyName;
         this.numberOfServers = numberOfServers;
         this.maxQueueSize = maxQueueSize;
@@ -47,6 +54,9 @@ public class SimulationResult {
         this.averageResponseTime = averageResponseTime;
         this.averageServiceTime = averageServiceTime;
         this.throughput = throughput;
+        this.utilization = utilization;
+        this.averageQueueLength = averageQueueLength;
+        this.averageUsersInSystem = averageUsersInSystem;
     }
 
     public void addServerStat(String stat) {
@@ -105,6 +115,18 @@ public class SimulationResult {
         return throughput;
     }
 
+    public double getUtilization() {
+        return utilization;
+    }
+
+    public double getAverageQueueLength() {
+        return averageQueueLength;
+    }
+
+    public double getAverageUsersInSystem() {
+        return averageUsersInSystem;
+    }
+
     public List<String> getServerStats() {
         return serverStats;
     }
@@ -129,10 +151,13 @@ public class SimulationResult {
         sb.append("------------------------------------------\n");
         sb.append("Richieste completate: ").append(completedRequests).append("\n");
         sb.append("Richieste rifiutate: ").append(rejectedRequests).append("\n");
-        sb.append(String.format("Tempo medio di attesa (ms): %.2f%n", averageWaitingTime));
+        sb.append(String.format("Tempo medio di attesa in coda (ms): %.2f%n", averageWaitingTime));
         sb.append(String.format("Tempo medio di risposta (ms): %.2f%n", averageResponseTime));
-        sb.append(String.format("Tempo medio di servizio (ms): %.2f%n", averageServiceTime));
-        sb.append(String.format("Throughput (req/s): %.2f%n", throughput));
+        sb.append(String.format("Tempo medio sotto servizio (ms): %.2f%n", averageServiceTime));
+        sb.append(String.format("Produttività / Throughput (req/s): %.2f%n", throughput));
+        sb.append(String.format("Fattore di utilizzazione medio: %.2f%%%n", utilization));
+        sb.append(String.format("Lunghezza media della coda: %.2f%n", averageQueueLength));
+        sb.append(String.format("Utenti medi presenti nel sistema: %.2f%n", averageUsersInSystem));
         sb.append("------------------------------------------\n");
 
         for (String stat : serverStats) {

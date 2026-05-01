@@ -41,7 +41,11 @@ public class ChartPanel extends JPanel {
     private double getMetricValue(SimulationResult r) {
         return switch (metric) {
             case "Avg Wait (ms)" -> r.getAverageWaitingTime();
+            case "Avg Service (ms)" -> r.getAverageServiceTime();
             case "Throughput" -> r.getThroughput();
+            case "Utilization (%)" -> r.getUtilization();
+            case "Avg Queue Length" -> r.getAverageQueueLength();
+            case "Avg Users in System" -> r.getAverageUsersInSystem();
             case "Completed" -> r.getCompletedRequests();
             case "Rejected" -> r.getRejectedRequests();
             default -> r.getAverageResponseTime();
@@ -60,30 +64,23 @@ public class ChartPanel extends JPanel {
         int top = 45;
         int bottom = 150;
 
-        double max = 0.0;
-        for (SimulationResult r : results) {
-            max = Math.max(max, getMetricValue(r));
-        }
-        if (max <= 0.0) max = 1.0;
+        double max = getMaxMetricValue();
 
         int chartWidth = w - left - right;
         int chartHeight = h - top - bottom;
-        int barCount = results.size();
+        int count = results.size();
 
-        int slotWidth = Math.max(90, chartWidth / Math.max(barCount, 1));
-        int barWidth = Math.max(36, slotWidth / 2);
+        int slotWidth = Math.max(90, chartWidth / Math.max(count, 1));
 
         for (int i = 0; i < results.size(); i++) {
             SimulationResult r = results.get(i);
             double value = getMetricValue(r);
 
-            int xCenter = left + i * slotWidth + slotWidth / 2;
-            int x = xCenter - barWidth / 2;
-            int barHeight = (int) ((value / max) * chartHeight);
-            int y = h - bottom - barHeight;
+            int x = left + i * slotWidth + slotWidth / 2;
+            int y = h - bottom - (int) ((value / max) * chartHeight);
 
-            Rectangle rect = new Rectangle(x, y, barWidth, barHeight);
-            if (rect.contains(event.getPoint())) {
+            Rectangle pointArea = new Rectangle(x - 8, y - 8, 16, 16);
+            if (pointArea.contains(event.getPoint())) {
                 return r.getScenarioLabel() + " | " + metric + " = " + String.format("%.2f", value);
             }
         }
@@ -122,21 +119,39 @@ public class ChartPanel extends JPanel {
             return;
         }
 
+        double max = getMaxMetricValue();
+
+        drawYAxisTicks(g2, left, h - bottom, top, max);
+
+        drawLineChart(g2, left, right, top, bottom, max);
+
+        drawLegend(g2, left, h - 110);
+        g2.dispose();
+    }
+
+    private double getMaxMetricValue() {
         double max = 0.0;
+
         for (SimulationResult r : results) {
             max = Math.max(max, getMetricValue(r));
         }
+
         if (max <= 0.0) {
             max = 1.0;
         }
 
-        drawYAxisTicks(g2, left, h - bottom, top, max);
+        return max * 1.10;
+    }
+
+    private void drawBarChart(Graphics2D g2, int left, int right, int top, int bottom, double max) {
+        int w = getWidth();
+        int h = getHeight();
 
         int chartWidth = w - left - right;
         int chartHeight = h - top - bottom;
-        int barCount = results.size();
+        int count = results.size();
 
-        int slotWidth = Math.max(90, chartWidth / Math.max(barCount, 1));
+        int slotWidth = Math.max(90, chartWidth / Math.max(count, 1));
         int barWidth = Math.max(42, slotWidth / 2);
 
         for (int i = 0; i < results.size(); i++) {
@@ -157,23 +172,73 @@ public class ChartPanel extends JPanel {
             g2.setColor(Color.DARK_GRAY);
             g2.drawRoundRect(x, y, barWidth, barHeight, 10, 10);
 
-            String valueLabel = String.format("%.2f", value);
-            FontMetrics fm = g2.getFontMetrics();
-            int valueWidth = fm.stringWidth(valueLabel);
-            g2.setColor(Color.BLACK);
-            g2.drawString(valueLabel, xCenter - valueWidth / 2, y - 8);
+            drawValueLabel(g2, String.format("%.2f", value), xCenter, y - 8);
+            drawXLabel(g2, "S" + (i + 1), xCenter, h - bottom + 22);
+        }
+    }
 
-            String shortLabel = "S" + (i + 1);
-            int shortWidth = fm.stringWidth(shortLabel);
-            g2.drawString(shortLabel, xCenter - shortWidth / 2, h - bottom + 22);
+    private void drawLineChart(Graphics2D g2, int left, int right, int top, int bottom, double max) {
+        int w = getWidth();
+        int h = getHeight();
+
+        int chartWidth = w - left - right;
+        int chartHeight = h - top - bottom;
+        int count = results.size();
+
+        int slotWidth = Math.max(90, chartWidth / Math.max(count, 1));
+
+        int[] xs = new int[count];
+        int[] ys = new int[count];
+
+        for (int i = 0; i < count; i++) {
+            double value = getMetricValue(results.get(i));
+
+            xs[i] = left + i * slotWidth + slotWidth / 2;
+            ys[i] = h - bottom - (int) ((value / max) * chartHeight);
         }
 
-        drawLegend(g2, left, h - 110);
-        g2.dispose();
+        g2.setStroke(new BasicStroke(3f));
+        g2.setColor(new Color(66, 133, 244));
+
+        for (int i = 0; i < count - 1; i++) {
+            g2.drawLine(xs[i], ys[i], xs[i + 1], ys[i + 1]);
+        }
+
+        g2.setStroke(new BasicStroke(1f));
+
+        for (int i = 0; i < count; i++) {
+            double value = getMetricValue(results.get(i));
+
+            g2.setColor(colors[i % colors.length]);
+            g2.fillOval(xs[i] - 6, ys[i] - 6, 12, 12);
+
+            g2.setColor(Color.DARK_GRAY);
+            g2.drawOval(xs[i] - 6, ys[i] - 6, 12, 12);
+
+            drawValueLabel(g2, String.format("%.2f", value), xs[i], ys[i] - 12);
+            drawXLabel(g2, "S" + (i + 1), xs[i], h - bottom + 22);
+        }
+    }
+
+    private void drawValueLabel(Graphics2D g2, String text, int xCenter, int y) {
+        FontMetrics fm = g2.getFontMetrics();
+        int width = fm.stringWidth(text);
+
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, xCenter - width / 2, y);
+    }
+
+    private void drawXLabel(Graphics2D g2, String text, int xCenter, int y) {
+        FontMetrics fm = g2.getFontMetrics();
+        int width = fm.stringWidth(text);
+
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, xCenter - width / 2, y);
     }
 
     private void drawYAxisTicks(Graphics2D g2, int xAxis, int yBase, int top, double maxValue) {
         int ticks = 5;
+
         for (int i = 0; i <= ticks; i++) {
             double value = (maxValue / ticks) * i;
             int y = yBase - (int) (((double) i / ticks) * (yBase - top));

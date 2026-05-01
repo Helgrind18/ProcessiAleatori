@@ -27,10 +27,17 @@ public class SimulationGUI extends JFrame {
             new String[]{"Least Loaded", "Round Robin", "Random"}
     );
 
-    private final JComboBox<String> metricBox = new JComboBox<>(
-            new String[]{"Avg Response (ms)", "Avg Wait (ms)", "Throughput", "Completed", "Rejected"}
-    );
-
+    JComboBox<String> metricBox = new JComboBox<>(new String[] {
+            "Avg Response (ms)",
+            "Avg Wait (ms)",
+            "Avg Service (ms)",
+            "Throughput",
+            "Utilization (%)",
+            "Avg Queue Length",
+            "Avg Users in System",
+            "Completed",
+            "Rejected"
+    });
     private final JButton addScenarioButton = new JButton("Aggiungi scenario");
     private final JButton runAllButton = new JButton("Esegui tutti");
     private final JButton clearScenariosButton = new JButton("Pulisci scenari");

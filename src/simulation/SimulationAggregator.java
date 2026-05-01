@@ -20,6 +20,9 @@ public class SimulationAggregator {
         double totalAverageResponseTime = 0.0;
         double totalAverageServiceTime = 0.0;
         double totalThroughput = 0.0;
+        double totalUtilization = 0.0;
+        double totalAverageQueueLength = 0.0;
+        double totalAverageUsersInSystem = 0.0;
 
         for (SimulationResult r : results) {
             totalCompleted += r.getCompletedRequests();
@@ -28,6 +31,9 @@ public class SimulationAggregator {
             totalAverageResponseTime += r.getAverageResponseTime();
             totalAverageServiceTime += r.getAverageServiceTime();
             totalThroughput += r.getThroughput();
+            totalUtilization += r.getUtilization();
+            totalAverageQueueLength += r.getAverageQueueLength();
+            totalAverageUsersInSystem += r.getAverageUsersInSystem();
         }
 
         int n = results.size();
@@ -45,7 +51,10 @@ public class SimulationAggregator {
                 totalAverageWaitingTime / n,
                 totalAverageResponseTime / n,
                 totalAverageServiceTime / n,
-                totalThroughput / n
+                totalThroughput / n,
+                totalUtilization / n,
+                totalAverageQueueLength / n,
+                totalAverageUsersInSystem / n
         );
 
         averaged.addServerStat("Risultato medio calcolato su " + n + " run.");

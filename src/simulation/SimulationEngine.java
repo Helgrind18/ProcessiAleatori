@@ -101,6 +101,24 @@ public class SimulationEngine {
                 ? 0.0
                 : (stats.getCompletedRequests() * 1000.0) / totalTimeMillis;
 
+        double totalUtilization = 0.0;
+
+        for (ServerNode server : servers) {
+            double utilization = totalTimeMillis == 0
+                    ? 0.0
+                    : (server.getBusyTime() * 100.0) / totalTimeMillis;
+
+            totalUtilization += utilization;
+        }
+
+        double averageUtilization = servers.isEmpty()
+                ? 0.0
+                : totalUtilization / servers.size();
+
+        double averageQueueLength = lambdaPerSecond * (stats.getAverageWaitingTime() / 1000.0);
+
+        double averageUsersInSystem = lambdaPerSecond * (stats.getAverageResponseTime() / 1000.0);
+
         SimulationResult result = new SimulationResult(
                 policy.getPolicyName(),
                 numberOfServers,
@@ -114,7 +132,10 @@ public class SimulationEngine {
                 stats.getAverageWaitingTime(),
                 stats.getAverageResponseTime(),
                 stats.getAverageServiceTime(),
-                throughput
+                throughput,
+                averageUtilization,
+                averageQueueLength,
+                averageUsersInSystem
         );
 
         for (ServerNode server : servers) {
