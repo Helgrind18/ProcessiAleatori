@@ -6,6 +6,7 @@ import stats.StatisticsCollector;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 public class SimulationEngine {
     private final int numberOfServers;
@@ -15,6 +16,7 @@ public class SimulationEngine {
     private final long minServiceTime;
     private final long maxServiceTime;
     private final LoadBalancingPolicy policy;
+    private final BiConsumer<Integer, Boolean> requestListener;
 
     public SimulationEngine(int numberOfServers,
                             int maxQueueSize,
@@ -23,6 +25,17 @@ public class SimulationEngine {
                             long minServiceTime,
                             long maxServiceTime,
                             LoadBalancingPolicy policy) {
+        this(numberOfServers, maxQueueSize, simulationDurationMillis, lambdaPerSecond, minServiceTime, maxServiceTime, policy, null);
+    }
+
+    public SimulationEngine(int numberOfServers,
+                            int maxQueueSize,
+                            long simulationDurationMillis,
+                            double lambdaPerSecond,
+                            long minServiceTime,
+                            long maxServiceTime,
+                            LoadBalancingPolicy policy,
+                            BiConsumer<Integer, Boolean> requestListener) {
 
         if (numberOfServers <= 0) {
             throw new IllegalArgumentException("Il numero di server deve essere > 0");
@@ -50,6 +63,7 @@ public class SimulationEngine {
         this.minServiceTime = minServiceTime;
         this.maxServiceTime = maxServiceTime;
         this.policy = policy;
+        this.requestListener = requestListener;
     }
 
     public SimulationResult runSimulation() throws InterruptedException {
@@ -73,7 +87,8 @@ public class SimulationEngine {
                 lambdaPerSecond,
                 minServiceTime,
                 maxServiceTime,
-                simulationDurationMillis
+                simulationDurationMillis,
+                requestListener
         );
 
         Thread generatorThread = new Thread(generator, "RequestGenerator");

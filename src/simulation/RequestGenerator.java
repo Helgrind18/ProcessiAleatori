@@ -8,6 +8,7 @@ import util.RandomUtils;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
 
 public class RequestGenerator implements Runnable {
     private final List<ServerNode> servers;
@@ -17,6 +18,7 @@ public class RequestGenerator implements Runnable {
     private final long minServiceTime;
     private final long maxServiceTime;
     private final long simulationDurationMillis;
+    private final BiConsumer<Integer, Boolean> requestListener;
 
     private final AtomicLong requestIdGenerator = new AtomicLong(0);
     private volatile boolean running = true;
@@ -27,7 +29,8 @@ public class RequestGenerator implements Runnable {
                             double lambdaPerSecond,
                             long minServiceTime,
                             long maxServiceTime,
-                            long simulationDurationMillis) {
+                            long simulationDurationMillis,
+                            BiConsumer<Integer, Boolean> requestListener) {
         this.servers = servers;
         this.policy = policy;
         this.statisticsCollector = statisticsCollector;
@@ -35,6 +38,7 @@ public class RequestGenerator implements Runnable {
         this.minServiceTime = minServiceTime;
         this.maxServiceTime = maxServiceTime;
         this.simulationDurationMillis = simulationDurationMillis;
+        this.requestListener = requestListener;
     }
 
     public void stopGenerator() {
@@ -66,6 +70,10 @@ public class RequestGenerator implements Runnable {
 
                 ServerNode selectedServer = policy.selectServer(servers, request);
                 boolean accepted = selectedServer.submitRequest(request);
+
+                if (requestListener != null) {
+                    requestListener.accept(selectedServer.getServerId(), accepted);
+                }
 
                 if (!accepted) {
                     statisticsCollector.recordRejectedRequest();

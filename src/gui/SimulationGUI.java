@@ -56,6 +56,7 @@ public class SimulationGUI extends JFrame {
     private final JTable resultsTable = new JTable(resultTableModel);
 
     private final ChartPanel chartPanel = new ChartPanel();
+    private final AnimationPanel animationPanel = new AnimationPanel();
     private final List<ScenarioConfig> scenarios = new ArrayList<>();
 
     public SimulationGUI() {
@@ -192,7 +193,14 @@ public class SimulationGUI extends JFrame {
         chartContainer.setBorder(BorderFactory.createTitledBorder("Grafico"));
         chartContainer.add(chartPanel, BorderLayout.CENTER);
 
-        JSplitPane verticalSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, topTablesSplit, chartContainer);
+        JPanel animationContainer = new JPanel(new BorderLayout());
+        animationContainer.setBorder(BorderFactory.createTitledBorder("Animazione live"));
+        animationContainer.add(animationPanel, BorderLayout.CENTER);
+
+        JSplitPane chartAnimationSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, chartContainer, animationContainer);
+        chartAnimationSplit.setResizeWeight(0.62);
+
+        JSplitPane verticalSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, topTablesSplit, chartAnimationSplit);
         verticalSplit.setResizeWeight(0.42);
 
         panel.add(verticalSplit, BorderLayout.CENTER);
@@ -282,6 +290,7 @@ public class SimulationGUI extends JFrame {
                 for (int i = 0; i < scenarios.size(); i++) {
                     ScenarioConfig scenario = scenarios.get(i);
                     publish("Scenario " + (i + 1) + "/" + scenarios.size() + ": " + scenario);
+                    SwingUtilities.invokeLater(() -> animationPanel.configureServers(scenario.getNumberOfServers()));
 
                     List<SimulationResult> runResults = new ArrayList<>();
 
@@ -298,7 +307,10 @@ public class SimulationGUI extends JFrame {
                                     scenario.getLambda(),
                                     scenario.getMinServiceTime(),
                                     scenario.getMaxServiceTime(),
-                                    policy
+                                    policy,
+                                    (serverId, accepted) -> SwingUtilities.invokeLater(() ->
+                                            animationPanel.addPerson(serverId, accepted)
+                                    )
                             );
 
                             SimulationResult result = engine.runSimulation();
