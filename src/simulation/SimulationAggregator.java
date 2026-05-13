@@ -1,6 +1,8 @@
 package simulation;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SimulationAggregator {
 
@@ -57,7 +59,40 @@ public class SimulationAggregator {
                 totalAverageUsersInSystem / n
         );
 
+        Map<Integer, double[]> perServerTotals = new HashMap<>();
+
+        for (SimulationResult r : results) {
+            for (ServerMetric metric : r.getServerMetrics()) {
+                double[] totals = perServerTotals.computeIfAbsent(metric.getServerId(), id -> new double[3]);
+                totals[0] += metric.getServedRequests();
+                totals[1] += metric.getUtilization();
+                totals[2] += metric.getAverageBusyTimeMillis();
+            }
+        }
+
         averaged.addServerStat("Risultato medio calcolato su " + n + " run.");
+
+        perServerTotals.keySet().stream().sorted().forEach(serverId -> {
+            double[] totals = perServerTotals.get(serverId);
+            long avgServedRequests = Math.round(totals[0] / n);
+            double avgUtilization = totals[1] / n;
+            double avgBusyTime = totals[2] / n;
+
+            averaged.addServerMetric(new ServerMetric(
+                    serverId,
+                    avgServedRequests,
+                    avgUtilization,
+                    avgBusyTime
+            ));
+
+            averaged.addServerStat(String.format(
+                    "Server %d -> richieste servite medie: %d, utilizzo medio: %.2f%%, busy medio: %.2f ms",
+                    serverId,
+                    avgServedRequests,
+                    avgUtilization,
+                    avgBusyTime
+            ));
+        });
 
         return averaged;
     }

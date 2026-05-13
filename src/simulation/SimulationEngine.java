@@ -143,11 +143,23 @@ public class SimulationEngine {
                     ? 0.0
                     : (server.getBusyTime() * 100.0) / totalTimeMillis;
 
-            result.addServerStat(String.format(
-                    "Server %d -> richieste servite: %d, utilizzo: %.2f%%",
+            double averageBusyTime = server.getServedRequests() == 0
+                    ? 0.0
+                    : (double) server.getBusyTime() / server.getServedRequests();
+
+            result.addServerMetric(new ServerMetric(
                     server.getServerId(),
                     server.getServedRequests(),
-                    utilization
+                    utilization,
+                    averageBusyTime
+            ));
+
+            result.addServerStat(String.format(
+                    "Server %d -> richieste servite: %d, utilizzo: %.2f%%, busy medio: %.2f ms",
+                    server.getServerId(),
+                    server.getServedRequests(),
+                    utilization,
+                    averageBusyTime
             ));
         }
 

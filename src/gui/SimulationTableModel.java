@@ -9,7 +9,7 @@ import java.util.List;
 public class SimulationTableModel extends AbstractTableModel {
     private final String[] columns = {
             "Policy", "Servers", "Queue", "Lambda", "Completed", "Rejected",
-            "Avg Wait (ms)", "Avg Response (ms)", "Throughput"
+            "Avg Wait (ms)", "Avg Response (ms)", "Throughput", "Utilization (%)"
     };
 
     private final List<SimulationResult> results = new ArrayList<>();
@@ -56,6 +56,7 @@ public class SimulationTableModel extends AbstractTableModel {
             case 6 -> String.format("%.2f", r.getAverageWaitingTime());
             case 7 -> String.format("%.2f", r.getAverageResponseTime());
             case 8 -> String.format("%.2f", r.getThroughput());
+            case 9 -> String.format("%.2f", r.getUtilization());
             default -> "";
         };
     }

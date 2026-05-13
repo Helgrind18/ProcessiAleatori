@@ -55,6 +55,9 @@ public class SimulationGUI extends JFrame {
     private final SimulationTableModel resultTableModel = new SimulationTableModel();
     private final JTable resultsTable = new JTable(resultTableModel);
 
+    private final ServerMetricsTableModel serverMetricsTableModel = new ServerMetricsTableModel();
+    private final JTable serverMetricsTable = new JTable(serverMetricsTableModel);
+
     private final ChartPanel chartPanel = new ChartPanel();
     private final List<ScenarioConfig> scenarios = new ArrayList<>();
 
@@ -92,21 +95,26 @@ public class SimulationGUI extends JFrame {
     private void styleTables() {
         scenarioTable.setRowHeight(24);
         resultsTable.setRowHeight(24);
+        serverMetricsTable.setRowHeight(24);
 
         scenarioTable.getTableHeader().setReorderingAllowed(false);
         resultsTable.getTableHeader().setReorderingAllowed(false);
+        serverMetricsTable.getTableHeader().setReorderingAllowed(false);
 
         scenarioTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         resultsTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        serverMetricsTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
         Font tableFont = new Font(Font.SANS_SERIF, Font.PLAIN, 12);
         Font headerFont = new Font(Font.SANS_SERIF, Font.BOLD, 12);
 
         scenarioTable.setFont(tableFont);
         resultsTable.setFont(tableFont);
+        serverMetricsTable.setFont(tableFont);
 
         scenarioTable.getTableHeader().setFont(headerFont);
         resultsTable.getTableHeader().setFont(headerFont);
+        serverMetricsTable.getTableHeader().setFont(headerFont);
     }
 
     private JPanel buildTopPanel() {
@@ -185,8 +193,14 @@ public class SimulationGUI extends JFrame {
         JScrollPane resultScroll = new JScrollPane(resultsTable);
         resultScroll.setBorder(BorderFactory.createTitledBorder("Risultati medi"));
 
-        JSplitPane topTablesSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scenarioScroll, resultScroll);
-        topTablesSplit.setResizeWeight(0.38);
+        JScrollPane serverMetricsScroll = new JScrollPane(serverMetricsTable);
+        serverMetricsScroll.setBorder(BorderFactory.createTitledBorder("Metriche server per scenario"));
+
+        JSplitPane resultSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, resultScroll, serverMetricsScroll);
+        resultSplit.setResizeWeight(0.50);
+
+        JSplitPane topTablesSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, scenarioScroll, resultSplit);
+        topTablesSplit.setResizeWeight(0.32);
 
         JPanel chartContainer = new JPanel(new BorderLayout());
         chartContainer.setBorder(BorderFactory.createTitledBorder("Grafico"));
@@ -275,7 +289,10 @@ public class SimulationGUI extends JFrame {
         SwingWorker<Void, String> worker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() {
-                SwingUtilities.invokeLater(resultTableModel::clear);
+                SwingUtilities.invokeLater(() -> {
+                    resultTableModel.clear();
+                    serverMetricsTableModel.clear();
+                });
 
                 int completedRuns = 0;
 
@@ -314,7 +331,10 @@ public class SimulationGUI extends JFrame {
 
                     if (!runResults.isEmpty()) {
                         SimulationResult avgResult = SimulationAggregator.averageResults(runResults);
-                        SwingUtilities.invokeLater(() -> resultTableModel.addResult(avgResult));
+                        SwingUtilities.invokeLater(() -> {
+                            resultTableModel.addResult(avgResult);
+                            serverMetricsTableModel.setResults(resultTableModel.getResults());
+                        });
                         publish("Scenario completato. Media calcolata su " + runResults.size() + " run.");
                     } else {
                         publish("Scenario fallito: nessun run valido.");
@@ -365,6 +385,7 @@ public class SimulationGUI extends JFrame {
 
     private void clearResults() {
         resultTableModel.clear();
+        serverMetricsTableModel.clear();
         chartPanel.setResults(resultTableModel.getResults());
         logArea.setText("");
         progressBar.setValue(0);

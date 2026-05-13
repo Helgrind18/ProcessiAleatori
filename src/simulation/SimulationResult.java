@@ -24,6 +24,7 @@ public class SimulationResult {
     private final double averageUsersInSystem;
 
     private final List<String> serverStats = new ArrayList<>();
+    private final List<ServerMetric> serverMetrics = new ArrayList<>();
 
     public SimulationResult(String policyName,
                             int numberOfServers,
@@ -61,6 +62,10 @@ public class SimulationResult {
 
     public void addServerStat(String stat) {
         serverStats.add(stat);
+    }
+
+    public void addServerMetric(ServerMetric metric) {
+        serverMetrics.add(metric);
     }
 
     public String getPolicyName() {
@@ -129,6 +134,10 @@ public class SimulationResult {
 
     public List<String> getServerStats() {
         return serverStats;
+    }
+
+    public List<ServerMetric> getServerMetrics() {
+        return serverMetrics;
     }
 
     public String getScenarioLabel() {
